@@ -1,0 +1,284 @@
+
+```html
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣遊蕩犬分析</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --accent: #e67e22; 
+            --accent-secondary: #d35400;
+            --bg: #fdfbf7; 
+            --card-bg: #ffffff;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --section-bg: #fcf8f2;
+        }
+        
+        body { 
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; 
+            background: var(--bg); 
+            color: var(--text-dark);
+            margin: 0; 
+            padding: 40px 20px; 
+            line-height: 1.8; 
+        }
+        
+        .container { 
+            max-width: 1000px; 
+            margin: 0 auto; 
+            background: var(--card-bg); 
+            padding: 40px; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(211, 84, 0, 0.08); 
+        }
+        
+        header { 
+            text-align: center; 
+            margin-bottom: 35px; 
+            border-bottom: 2px solid #f5ede3; 
+            padding-bottom: 25px; 
+        }
+        
+        h1 { 
+            color: var(--accent-secondary); 
+            font-size: 2.8em; 
+            margin: 0 0 10px 0; 
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        
+        .author { 
+            color: var(--text-muted); 
+            font-size: 1.1em; 
+            font-weight: 500;
+        }
+
+        /* 橫幅精選圖片 */
+        .hero-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .foreword { 
+            background: #fff9f2; 
+            border-left: 6px solid var(--accent); 
+            padding: 25px; 
+            margin: 30px 0; 
+            border-radius: 8px; 
+            box-shadow: inset 0 0 10px rgba(230, 126, 34, 0.03);
+        }
+
+        h2 {
+            color: var(--text-dark);
+            font-size: 1.6em;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h2 i {
+            color: var(--accent);
+        }
+        
+        #map { 
+            height: 520px; 
+            border-radius: 12px; 
+            margin-bottom: 20px; 
+            z-index: 1; 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border: 1px solid #e8e1d7;
+        }
+        
+        .chart-box { 
+            height: 650px; 
+            margin-top: 30px; 
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #f5ede3;
+        }
+        
+        .analysis-text { 
+            background: var(--section-bg); 
+            padding: 22px; 
+            border-radius: 10px; 
+            font-size: 1em; 
+            border-left: 4px solid var(--accent); 
+            margin-top: 20px; 
+            color: #4a5568;
+        }
+        
+        footer { 
+            text-align: center; 
+            font-size: 0.9em; 
+            color: var(--text-muted); 
+            margin-top: 60px; 
+            padding-top: 25px; 
+            border-top: 2px solid #f5ede3; 
+        }
+
+        /* 標記彈出視窗樣式優化 */
+        .leaflet-popup-content- Mech {
+            font-family: "PingFang TC", sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>臺灣遊蕩犬分析</h1>
+        <div class="author"><i class="fa-solid fa-user-pen"></i> 作者：林益弘</div>
+    </header>
+
+    <img src="https://images.unsplash.com/photo-1544568100-847a948585b9?auto=format&fit=crop&q=80&w=1200&h=400" alt="臺灣遊蕩犬生態背景圖" class="hero-image">
+
+    <section class="foreword">
+        <strong><i class="fa-solid fa-circle-info"></i> 【網頁前言】</strong><br>
+        本網頁旨在呈現 113 年臺灣遊蕩犬的空間分布現況，具備重要的社會價值。透過數據視覺化，我們能精確識別遊蕩犬管理壓力較大的熱點，協助政府與社會各界優化資源配置。本網頁資料完全依據「農業部動物保護資訊網」113 年最新調查結果 [2, 3]，並參考內政部人口統計數據。理解數據是推動動物福利與緩解人犬衝突的第一步。
+    </section>
+
+    <section>
+        <h2><i class="fa-solid fa-map-location-dot"></i> 一、各縣市遊蕩犬估計數互動地圖</h2>
+        <div id="map"></div>
+        <div class="analysis-text">
+            <strong><i class="fa-solid fa-chart-line"></i> 關鍵數字分析：</strong> 113 年全國遊蕩犬總計 <strong>141,584 隻</strong> [2, 3]。地圖熱點清楚顯示，臺南市 (19,990)、嘉義縣 (16,944) 與高雄市 (10,200) 是全國估計數最高的三大區域 [2, 3]。這反映出南部農業與淺山地區面臨極大的管理挑戰。
+        </div>
+    </section>
+
+    <section>
+        <h2><i class="fa-solid fa-chart-bar"></i> 二、每百人遊蕩犬數排序 (高至低)</h2>
+        <div class="chart-box">
+            <canvas id="densityChart"></canvas>
+        </div>
+        <div class="analysis-text">
+            <strong><i class="fa-solid fa-chart-line"></i> 關鍵數字分析：</strong> 全國平均密度為 0.605 [2, 3]。密度最高的縣市分別為 <strong>臺東縣 (4.04)</strong> 與 <strong>嘉義縣 (3.50)</strong>，顯示在人口相對稀疏的區域，遊蕩犬與人類居住環境的重疊比例遠高於都會區（如臺北市僅 0.08）[2, 3]。
+        </div>
+    </section>
+
+    <footer>
+        <i class="fa-solid fa-database"></i> 資料來源：農業部動物保護資訊網、內政部社會經濟資料服務平台
+    </footer>
+</div>
+
+<script>
+    // 來源數據整合
+    const dogData = [
+        { name: "臺南市", count: 19990, density: 1.07, lat: 23.00, lng: 120.20 },
+        { name: "嘉義縣", count: 16944, density: 3.50, lat: 23.45, lng: 120.30 },
+        { name: "高雄市", count: 10200, density: 0.37, lat: 22.62, lng: 120.31 },
+        { name: "屏東縣", count: 10024, density: 1.26, lat: 22.55, lng: 120.54 },
+        { name: "新北市", count: 9982, density: 0.25, lat: 24.91, lng: 121.50 },
+        { name: "南投縣", count: 9644, density: 2.02, lat: 23.90, lng: 120.80 },
+        { name: "彰化縣", count: 9313, density: 0.75, lat: 24.00, lng: 120.50 },
+        { name: "臺東縣", count: 8551, density: 4.04, lat: 22.75, lng: 121.10 },
+        { name: "臺中市", count: 8542, density: 0.30, lat: 24.15, lng: 120.67 },
+        { name: "桃園市", count: 7893, density: 0.34, lat: 24.95, lng: 121.20 },
+        { name: "苗栗縣", count: 7403, density: 1.38, lat: 24.56, lng: 120.82 },
+        { name: "花蓮縣", count: 6983, density: 2.20, lat: 23.97, lng: 121.60 },
+        { name: "雲林縣", count: 4934, density: 0.75, lat: 23.70, lng: 120.40 },
+        { name: "基隆市", count: 3112, density: 0.86, lat: 25.13, lng: 121.74 },
+        { name: "新竹縣", count: 2396, density: 0.41, lat: 24.83, lng: 121.10 },
+        { name: "臺北市", count: 1908, density: 0.08, lat: 25.03, lng: 121.56 },
+        { name: "宜蘭縣", count: 1630, density: 0.36, lat: 24.70, lng: 121.75 },
+        { name: "嘉義市", count: 906, density: 0.34, lat: 23.48, lng: 120.45 },
+        { name: "澎湖縣", count: 520, density: 0.48, lat: 23.57, lng: 119.60 },
+        { name: "新竹市", count: 516, density: 0.11, lat: 24.81, lng: 120.96 },
+        { name: "金門縣", count: 167, density: 0.12, lat: 24.44, lng: 118.37 },
+        { name: "連江縣", count: 26, density: 0.19, lat: 26.15, lng: 119.93 }
+    ];
+
+    // 初始化地圖
+    const map = L.map('map').setView([23.6, 120.8], 7.5);
+    
+    // 改用帶有柔和大地色調的 CartoDB 地圖樣式，更契合主題
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }).addTo(map);
+
+    // 根據數量計算顏色與半徑（強化色彩飽和度與半徑對比）
+    const getMarkerOptions = (count) => {
+        const opacity = 0.4 + (count / 20000) * 0.5;
+        return {
+            fillColor: "#e67e22",
+            color: "#d35400",
+            weight: 1.5,
+            opacity: 0.8,
+            fillOpacity: opacity,
+            radius: 6 + (count / 800)
+        };
+    };
+
+    // 在地圖上放置各縣市標記
+    dogData.forEach(d => {
+        const circle = L.circleMarker([d.lat, d.lng], getMarkerOptions(d.count)).addTo(map);
+        circle.bindPopup(`<div style="font-size:14px;"><b>${d.name}</b><br><span style="color:#d35400;">113年估計數:</span> <b>${d.count.toLocaleString()}</b> 隻<br><span style="color:#7f8c8d;">每百人犬數:</span> ${d.density}</div>`);
+    });
+
+    // 初始化橫條圖
+    const sortedData = [...dogData].sort((a, b) => b.density - a.density);
+    const ctx = document.getElementById('densityChart').getContext('2d');
+    
+    // 建立漸層色
+    const gradient = ctx.createLinearGradient(0, 0, 400, 0);
+    gradient.addColorStop(0, 'rgba(255, 164, 90, 0.7)');
+    gradient.addColorStop(1, 'rgba(230, 126, 34, 0.9)');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: sortedData.map(d => d.name),
+            datasets: [{
+                label: '每百人遊蕩犬數',
+                data: sortedData.map(d => d.density),
+                backgroundColor: gradient,
+                borderColor: 'rgba(211, 84, 0, 1)',
+                borderWidth: 1,
+                borderRadius: 4,
+                barPercentage: 0.75
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    labels: { font: { family: 'PingFang TC', size: 13 } }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: '#f0ebd9' },
+                    title: { display: true, text: '隻 / 每百人', font: { weight: 'bold' } }
+                },
+                y: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // GSAP 動畫
+    gsap.from(".container", { duration: 1.2, opacity: 0, y: 40, ease: "power3.out" });
+</script>
+
+</body>
+</html>
+
+```
